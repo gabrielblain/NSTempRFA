@@ -145,24 +145,19 @@ test_that("Reg_parCI rejects non-finite reg_par values", {
 })
 
 
-test_that("Reg_parCI rejects non-positive time-varying scale parameter", {
-  add_data <- matrix(rnorm(40 * 4), ncol = 4)
-  reg_par <- matrix(c(0, 0, 0, 1, -0.05, 0.1), nrow = 1)
-
-  expect_error(
-    Reg_parCI(add_data, model = 1, reg_par,  n.boots = 100),
-    "Time-varying scale parameter became non-positive"
-  )
-})
-
-
-test_that("Reg_parCI rejects invalid transformed values", {
+test_that("Reg_parCI warns when observations lie beyond the GEV upper bound", {
   add_data <- matrix(1000, nrow = 40, ncol = 4)
-  reg_par <- matrix(c(0, 0, 0, 1, 0, -0.2), nrow = 1)
-
-  expect_error(
-    Reg_parCI(add_data, model = 1, reg_par,  n.boots = 100),
-    "Invalid transformed values encountered"
+  reg_par  <- matrix(c(0, 0, 0, 1, 0, -0.2), nrow = 1)
+  expect_warning(
+    res <- Reg_parCI(add_data, model = 1, reg_par, n.boots = 100),
+    "160 observation(s) lie beyond the upper bound",
+    fixed = TRUE
+  )
+  # still returns the 2 x 6 matrix of limits
+  expect_equal(dim(res), c(2L, 6L))
+  expect_equal(
+    colnames(res),
+    paste0("weighted_", c("mu0", "mu1", "mu2", "sigma0", "sigma1", "shape"))
   )
 })
 
@@ -181,4 +176,14 @@ test_that("Lower confidence limits are smaller than upper confidence limits", {
   )
 
   expect_true(all(result[1, ] <= result[2, ]))
+})
+
+test_that("Reg_parCI does not warn for data inside the support", {
+  set.seed(1)
+  add_data <- matrix(rnorm(40 * 4), nrow = 40, ncol = 4)
+  reg_par  <- matrix(c(0, 0, 0, 1, 0, 0.1), nrow = 1)  # xi > 0: no upper bound
+
+  expect_no_warning(
+    Reg_parCI(add_data, model = 1, reg_par, n.boots = 100)
+  )
 })

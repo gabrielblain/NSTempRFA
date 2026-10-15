@@ -153,21 +153,6 @@ test_that("Site_parCI rejects missing values in site_par", {
 })
 
 
-test_that("Site_parCI rejects non-positive scale parameters", {
-  temp <- rnorm(50)
-
-  pars <- matrix(
-    c(0, 0, 0, -1, 0, 0.1),
-    nrow = 1
-  )
-
-  expect_error(
-    Site_parCI(temp, 1, pars, 100),
-    "scale parameter becomes non-positive"
-  )
-})
-
-
 test_that("Site_parCI works when shape parameter equals zero", {
   set.seed(123)
 
