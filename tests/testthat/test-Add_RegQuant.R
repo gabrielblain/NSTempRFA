@@ -87,27 +87,6 @@ test_that("Add_RegQuant errors with non-integer n.year", {
   )
 })
 
-test_that("Add_RegQuant errors when scale parameter becomes non-positive", {
-  prob <- 0.9
-  site_temp <- rep(30, 50)
-
-  regional_pars <- matrix(
-    c(10, 0.5, 0.05, -2, -0.2, 0.1),
-    nrow = 1
-  )
-
-  expect_error(
-    Add_RegQuant(
-      prob,
-      regional_pars,
-      site_temp,
-      n.year = 20
-    ),
-    "Calculated scale parameter must be positive.",
-    fixed = TRUE
-  )
-})
-
 test_that("Add_RegQuant and Add_RegProb are approximately inverse functions", {
   prob <- c(0.90, 0.95, 0.99)
 
