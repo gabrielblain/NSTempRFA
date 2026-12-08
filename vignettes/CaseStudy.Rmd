@@ -87,12 +87,14 @@ The column discord presents the Add_d values for each series. In case of Add_H l
 
 ## Selecting the best GEV-model
 
-In its current version, the NS-Add-RFA method offers four nonstationary models to describe the whether and how the probabilistic structure of the air temperature series, which forms the homogeneous group, are changing across time. These models are based on the Generalized Extreme Value distribution and are described as follows:
+In this new version, the package offers six nonstationary models to describe the whether and how the probabilistic structure of the air temperature series, which forms the homogeneous group, are changing across time. These models are based on the Generalized Extreme Value distribution and are described as follows:
 
 - Model 1: (stationary): The three parameters of the GEV are constant over time.
 - Model 2: (homoscedastic): Only the location is allowed to vary over time linearly.
 - Model 3: Only the scale parameter is allowed to vary over time linearly.
 - Model 4: Both location and scale parameters are allowed to vary over time linearly.
+- Model 5: (homoscedastic): Only the location parameter is allowed to vary as a quadratic function of time.
+- Model 6: The location is allowed to vary as a quadratic function of time and the scale parameter is allowed to vary over time linearly.
 
 The `Best_model()` function selects the best model among these four candidates using the second-order Akaike Information Criterion.
 
