@@ -52,13 +52,16 @@ been documented in nearly all regions of the world (IPCC, 2021). This
 calls for an extension of the RFA framework to incorporate
 time-dependent, nonstationary statistical properties.
 
-To overcome this limitation, Blain et al. (2026) propose the
+To overcome this limitation, Blain et al. (2026) proposed the
 Non-stationary Additive Regional Frequency Analysis, an extension of the
 additive RFA that integrates nonstationary probabilistic models to
 represent temporal changes in air temperature frequency distributions at
 the regional scale. This package was designed to facilitate the
 application of this new method to extreme Tmax and Tmin data under
-nonstationary climate conditions.
+nonstationary climate conditions. It also expands the method proposed in
+Blain et al. (2026) by adding two new nonstationary models, with allow
+for quadratic changes in the central tendency of the air temperature
+frequency distributions. See details below.
 
 ## Basic Instructions
 
@@ -72,9 +75,9 @@ library(NSTempRFA)
 
 ### Description
 
-This function calculates the Hosking and Wallis’ discordance measure
-(discord) using the additive approach as described in Martins et
-al. (2022) and Blain et al (2026).
+Calculates the Hosking and Wallis’ discordance measure (discord) using
+the additive approach as described in Martins et al. (2022) and Blain et
+al. (2026).
 
 ### Usage
 
@@ -94,18 +97,22 @@ temperature series.
 
 ### Value
 
-A data.frame with seven columns: - `Local` Site identifier. -
-`SampleSize` Number of observations for each site. - `l_1` L-moment
-ratio (mean). - `l_2` L-moment ratio (L-scale). - `t_3` L-moment ratio
-(L-skewness). - `t_4` L-moment ratio (L-kurtosis). - `t_5` L-moment
-ratio (higher-order L-moment). - `discord` Original discordance
-statistic indicating potential outlier status.
+A `data.frame` with eight columns:
+
+- `Local`: Site identifier.
+- `SampleSize`: Number of observations for each site.
+- `l_1`: First L-moment (mean).
+- `l_2`: Second L-moment (L-scale).
+- `t_3`: L-skewness ratio.
+- `t_4`: L-kurtosis ratio.
+- `t_5`: Fifth-order L-moment ratio.
+- `discord`: Original discordance statistic indicating potential outlier
+  status.
 
 ### Example
 
 ``` r
-dataset <- TmaxCPC_SP
-Add_Discord(dataset)
+Add_Discord(TmaxCPC_SP)
 #>       Local SampleSize      l_1       l_2          t_3        t_4          t_5
 #> 1   Pixel_1         34 35.49129 0.5702889 -0.046839615 0.12967963  0.117454055
 #> 2   Pixel_2         34 33.47568 0.7114659  0.008514648 0.12875566 -0.016283412
@@ -134,29 +141,29 @@ Add_Discord(dataset)
 
 ### Description
 
-Subtract the sample mean of each column from their corresponding data.
+Subtracts the sample mean of each site (column) from its data.
 
 ### Usage
 
-`dataset_add(dataset)`
+`Dataset_add(dataset)`
 
 ### Arguments
 
 **dataset:** A numeric matrix with extreme air temperature data from
-multiple sites. The first column must contain the years. The remaining
-columns contain temperature data from each site.
+multiple sites. The first column must contain the years, and the
+remaining columns contain temperature data from each site.
 
 ### Value
 
-A list object with the following elements: - Subtracted_data: A matrix
-of temperature values subtracted by their sample mean. - reg_mean:
-Sample mean for each site.
+A list with the following elements:
+
+- `add_data`: A matrix of centered temperature values for each site.
+- `reg_mean`: Mean temperature value of each site.
 
 ### Example
 
 ``` r
-dataset <- TmaxCPC_SP
-Dataset_add(dataset)
+Dataset_add(TmaxCPC_SP)
 #> $add_data
 #>            Pixel_1     Pixel_2     Pixel_3     Pixel_4     Pixel_5     Pixel_6
 #>  [1,]  0.806680901  0.39890895  0.51382457  0.07826973 -1.26789206 -0.62984085
@@ -246,28 +253,33 @@ Dataset_add(dataset)
 ### Description
 
 Calculates Hosking and Wallis’ heterogeneity measure using the additive
-approach as described in Martins et al. (2022) and Blain et al (2026).
+approach as described in Martins et al. (2022) and Blain et al. (2026).
 
 ### Usage
 
-Add_Heterogeneity(dataset.add, rho, Ns)
+`Add_Heterogeneity(dataset.add, rho, Ns)`
 
 ### Arguments
 
-**dataset.add**: A matrix of temperature values subtracted by their
-sample mean, as calculated by the `Add_Discord()` function. **rho**: A
-single numeric value (constant) describing the average correlation among
-the sites. It must be larger than -1.0 and lower than 1.0. **Ns**:
-Number of simulated groups of series. Default is 100, but at least 500
-is recommended.
+**dataset.add:** A numeric matrix of centered air temperature data, as
+calculated by `Dataset_add()` (element `add_data`).
+
+**rho:** A single numeric value describing the average inter-site
+correlation. It must be strictly between -1 and 1.
+
+**Ns:** Number of simulated groups of series. At least 500 is
+recommended.
+
+### Value
+
+The heterogeneity measure (H). Returns `NA` if the regional distribution
+cannot be fitted or if the simulated statistics have zero variance.
 
 ### Example
 
 ``` r
-rho <- 0.51
-Ns <- 500
 add.data <- Dataset_add(TmaxCPC_SP)
-Add_Heterogeneity(dataset.add = add.data$add_data, rho = rho, Ns = Ns)
+Add_Heterogeneity(dataset.add = add.data$add_data, rho = 0.51, Ns = 500)
 #> [1] 0.8951683
 ```
 
@@ -275,24 +287,32 @@ Add_Heterogeneity(dataset.add = add.data$add_data, rho = rho, Ns = Ns)
 
 ### Description
 
-Calculates the time-varying parameters of the best fitting GEV model for
-each site. See **Methodological Details** for more information on the
-candidate GEV-models considered in this package.
+Fits six time-varying GEV models to each site, computes the AICc of each
+model, and selects the model with the lowest total AICc across all
+sites. See `?Best_model` for the description of the six candidate
+models.
 
 ### Usage
 
-`Best_model(add_data)`
+`Best_model(add.data)`
 
 ### Arguments
 
-**add_data**: A matrix of temperature values subtracted by their sample
-mean. May be generated by the `dataset_add()` function
+**add.data:** A numeric matrix of centered air temperature data, as
+calculated by `Dataset_add()` (element `add_data`).
 
 ### Value
 
-A list object with the following elements: - `best`: The best model
-among the six candidates. - `atsite.models`: The time-varying parameters
-of the best model.
+A list with the following elements:
+
+- `best`: Index (1 to 6) of the model with the lowest total AICc across
+  all sites.
+- `atsite.models`: A `data.frame` with the estimated parameters (`mu0`,
+  `mu1`, `mu2`, `sigma0`, `sigma1`, `shape`) and the sample size
+  (`size`) of each site. The location is mu(t) = `mu0` + `mu1` \* t +
+  `mu2` \* t^2 and the scale is sigma(t) = `sigma0` \* exp(`sigma1` \*
+  t), where t = 1, 2, …, `size`. Parameters that are not part of the
+  selected model are set to zero.
 
 ### Example
 
@@ -303,25 +323,59 @@ Best_model(add.data = add.data$add_data)
 #> [1] 5
 #> 
 #> $atsite.models
-#>            mu0          mu1           mu2    sigma0 sigma1       shape size
-#> 1  -0.61982434  0.051710627 -0.0016277584 0.9763637      0 -0.23693292   34
-#> 2  -0.83374948  0.001506576  0.0009832188 1.1522354      0 -0.28015543   34
-#> 3  -0.64470709  0.001719407  0.0005967841 1.0246826      0 -0.26738128   34
-#> 4  -0.43366871 -0.028164040  0.0012927192 0.8606770      0 -0.13581755   34
-#> 5  -0.69490255 -0.083907060  0.0042721532 0.8946848      0 -0.09427075   34
-#> 6  -0.20442192 -0.155987348  0.0059663471 0.8062144      0  0.07907766   34
-#> 7  -0.31347309 -0.131345024  0.0054358749 0.9188601      0 -0.14582564   34
-#> 8  -0.09946675 -0.158046571  0.0061142056 0.8410923      0 -0.12172081   34
-#> 9  -0.99317717 -0.091787451  0.0056206613 1.1914044      0 -0.38783399   34
-#> 10 -0.78211772 -0.102299809  0.0056334961 1.1361166      0 -0.42135841   34
+#>            mu0         mu1           mu2    sigma0 sigma1       shape size
+#> 1  -0.61926281  0.05162398 -0.0016251821 0.9762321      0 -0.23676246   34
+#> 2  -0.73923729 -0.01366075  0.0013966159 1.1466070      0 -0.27318736   34
+#> 3  -0.69481147  0.00945742  0.0003864618 1.0248917      0 -0.26759925   34
+#> 4  -0.43321236 -0.02821121  0.0012938082 0.8607286      0 -0.13600092   34
+#> 5  -0.69432634 -0.08399191  0.0042744736 0.8944820      0 -0.09428925   34
+#> 6  -0.20409263 -0.15607946  0.0059698280 0.8064309      0  0.07931369   34
+#> 7  -0.31351797 -0.13132967  0.0054350215 0.9187263      0 -0.14574032   34
+#> 8  -0.09997088 -0.15796532  0.0061114860 0.8407394      0 -0.12140967   34
+#> 9  -0.99260869 -0.09185154  0.0056216849 1.1913251      0 -0.38776354   34
+#> 10 -0.78222729 -0.10224381  0.0056318458 1.1362985      0 -0.42160850   34
+```
+
+## Function `Fit_model()`
+
+### Description
+
+Calculates the time-varying parameters of a given GEV model (1 to 6) for
+each site.
+
+### Usage
+
+`Fit_model(temperatures, model)`
+
+### Arguments
+
+**temperatures:** A vector or single-column matrix of air temperature
+data, either original or centered by subtracting the sample mean.
+
+**model:** A single integer between 1 and 6 defining the GEV model (see
+`?Best_model`). May be provided by `Best_model()`.
+
+### Value
+
+A `data.frame` with the estimated parameters (`mu0`, `mu1`, `mu2`,
+`sigma0`, `sigma1`, `shape`) and the sample size (`size`). Parameters
+that are not part of the selected model are set to zero; `NA`s are
+returned if fitting fails.
+
+### Example
+
+``` r
+Fit_model(TmaxCPC_SP$Pixel_1, model = 4)
+#>        mu0          mu1 mu2   sigma0      sigma1      shape size
+#> 1 35.29959 -0.007355136   0 1.317531 -0.01504944 -0.3290906   34
 ```
 
 ## Function `Reg_par()`
 
 ### Description
 
-Calculates the regional parameters for the regional time-varying GEV
-distribution.
+Calculates the parameters of the regional time-varying GEV distribution
+as the sample-size-weighted mean of the at-site parameters.
 
 ### Usage
 
@@ -329,16 +383,17 @@ distribution.
 
 ### Arguments
 
-**best_model**: A 7-column data.frame as that generated by
-`Best_model()` function. - 1st column is the mu0 parameters - 2nd is the
-mu1 parameters - 3rd is the mu2 parameters - 4th is the sigma0
-parameters - 5th is the sigma1 parameters - 6th is the shape
-parameters - 7th is the sample sizes.
+**best_model:** A 7-column `data.frame` as generated by `Best_model()`
+(element `atsite.models`):
+
+- Columns 1 to 6: `mu0`, `mu1`, `mu2`, `sigma0`, `sigma1`, `shape`.
+- Column 7: `size` (sample size of each site, used as weight).
 
 ### Value
 
-A `data.frame` with the regional parameters of the regional time-varying
-distribution.
+A one-row `data.frame` with the regional parameters (`weighted_mu0`,
+`weighted_mu1`, `weighted_mu2`, `weighted_sigma0`, `weighted_sigma1`,
+`weighted_shape`).
 
 ### Example
 
@@ -347,47 +402,47 @@ add.data <- Dataset_add(TmaxCPC_SP)
 best.parms <- Best_model(add.data = add.data$add_data)
 Reg_par(best_model = best.parms$atsite.models)
 #>   weighted_mu0 weighted_mu1 weighted_mu2 weighted_sigma0 weighted_sigma1
-#> 1   -0.5619509  -0.06966007   0.00342877       0.9802331               0
+#> 1   -0.5573268  -0.07042523  0.003449604       0.9796462               0
 #>   weighted_shape
-#> 1     -0.2012219
+#> 1     -0.2005048
 ```
 
 ## Function `Reg_parCI()`
 
 ### Description
 
-Calculates the 95% confidence intervals of time-varying parameters of
-the regional GEV distribution. It follows the method proposed by Burn
+Calculates the 95% confidence intervals of the time-varying parameters
+of the regional GEV distribution. It follows the method proposed by Burn
 (2003) and O’Brien and Burn (2014). The spatial dependence between sites
 is preserved.
 
 ### Usage
 
-`Reg_parCI(add_data, reg_par, reg_mean, max_time, n.boots)`
+`Reg_parCI(add_data, model, reg_par, n.boots = 999, progress = NULL)`
 
 ### Arguments
 
-**add_data**: A matrix of temperature values subtracted by their sample
-mean. May be generated by the `dataset_add()` function. **reg_par**: A
-6-column and 1-row data.frame as that generated by `reg_par()`, that
-is: - 1st column is the mu0 parameter - 2nd is the mu1 parameter - 3rd
-is the mu2 parameter - 4th is the sigma0 parameter - 5th is the sigma1
-parameter - 6th is the shape parameter **reg_mean**: A numeric vector of
-site mean temperatures as returned by `Dataset_add()$reg_mean`. Used to
-restore bootstrap replicates from centered to original scale before
-refitting. Must have length equal to the number of columns in
-`add_data`. **max_time**: A single number describing the number of the
-year that the time-varying parameters should be calculated. For example,
-if the users need to calculated the parameters for the first year
-max_time is set to 1 and the 30th year max_time is set to 30.
-**n.boots**: A single number describing the number of copies of the
-original dataset. Whenever possible n.boots should be set to 999 (its
-default value), as suggested by Burn (2003) and O’Brien and Burn (2014).
+**add_data:** A numeric matrix of centered air temperature data, as
+calculated by `Dataset_add()` (element `add_data`).
+
+**model:** A single integer from 1 to 6 defining the GEV model. May be
+provided by `Best_model()`.
+
+**reg_par:** A 1-row, 6-column `data.frame` or matrix as generated by
+`Reg_par()` (`mu0`, `mu1`, `mu2`, `sigma0`, `sigma1`, `shape`).
+
+**n.boots:** Number of bootstrap replicates (at least 100). Whenever
+possible, it should be set to 999 (default), as suggested by Burn (2003)
+and O’Brien and Burn (2014).
+
+**progress:** Logical; whether to display a progress bar. `NULL`
+(default) defers to `getOption("NSTempRFA.progress")`, which falls back
+to `interactive()`.
 
 ### Value
 
-A matrix containing the 95% confidence intervals (lower and upper
-bounds) of the time-varying parameter estimates.
+A matrix with the lower and upper 95% confidence limits of the regional
+parameters.
 
 ### Example
 
@@ -397,49 +452,52 @@ best.parms <- Best_model(add.data = add.data$add_data)
 regional.parms <- Reg_par(best_model = best.parms$atsite.models)
 Reg_parCI(
   add_data = add.data$add_data,
-  model = 2,
+  model = best.parms$best,
   reg_par = regional.parms,
   n.boots = 100
 )
 #> This calculation may take some time.
 #>              weighted_mu0 weighted_mu1 weighted_mu2 weighted_sigma0
-#> Lower 95% CI   -1.7755472   0.02601837            0       0.8506461
-#> Upper 95% CI   -0.7352559   0.07379753            0       1.2639810
+#> Lower 95% CI   -1.2071149  -0.19015356 0.0006228022       0.7734669
+#> Upper 95% CI    0.3518225   0.02484075 0.0067502618       1.2150616
 #>              weighted_sigma1 weighted_shape
-#> Lower 95% CI               0    -0.40431897
-#> Upper 95% CI               0    -0.04235405
+#> Lower 95% CI               0    -0.43444363
+#> Upper 95% CI               0     0.02384942
 ```
 
-## Function `Site_parCI`
+## Function `Site_parCI()`
 
 ### Description
 
-Calculates the 95% confidence intervals of time-varying parameters of a
-at-site GEV distribution. It follows the method proposed by Burn (2003).
+Calculates the 95% confidence intervals of the time-varying parameters
+of an at-site GEV distribution. It follows the method proposed by Burn
+(2003).
 
 ### Usage
 
-`Site_parCI(data_site, site_par, max_time, n.boots)`
+`Site_parCI(atsite_temp, model, site_par, n.boots = 999, progress = NULL)`
 
 ### Arguments
 
-**data_site**: A vector or single column matrix of temperature values
-subtracted by its sample mean. **site_par**: A 6-column and 1-row
-data.frame; it may be obtained from `best.parms()`. • 1st column is the
-mu0 parameter • 2nd is the mu1 parameter • 3rd is the mu2 parameter •
-4th is the sigma0 parameter • 5th is the sigma1 parameter • 6th is the
-shape parameter **max_time**: A single number describing the number of
-the year that the time-varying parameters should be calculated. For
-example, if the users need to calculated the parameters for the first
-year max_time is set to 1 and the 30th year max_time is set to 30.
-**n.boots**: A single number describing the number of copies of the
-original data sample. Whenever possible n.boots should be set to 999
-(its default value), as suggested by Burn (2003).
+**atsite_temp:** A numeric vector or single-column matrix of air
+temperature data.
+
+**model:** A single integer from 1 to 6 defining the GEV model.
+
+**site_par:** A 1-row, 6-column `data.frame` or matrix as generated by
+`Fit_model()` (`mu0`, `mu1`, `mu2`, `sigma0`, `sigma1`, `shape`).
+
+**n.boots:** Number of bootstrap replicates (at least 100). Defaults to
+999.
+
+**progress:** Logical; whether to display a progress bar. `NULL`
+(default) defers to `getOption("NSTempRFA.progress")`, which falls back
+to `interactive()`.
 
 ### Value
 
-A matrix containing the 95% confidence intervals of the time-varying
-parameter estimates for a at-site model.
+A matrix with the lower and upper 95% confidence limits of the at-site
+parameters.
 
 ### Example
 
@@ -450,121 +508,139 @@ site_par <- Fit_model(temperatures, model)
 Site_parCI(
   atsite_temp = temperatures,
   model = model,
-  site_par = site_par[1:6],
+  site_par = site_par[1, 1:6],
   n.boots = 100
 )
 #> This calculation may take some time.
-#>                   mu0         mu1          mu2    sigma0 sigma1      shape
-#> Lower 95% CI 34.03941 -0.07687245 -0.005858300 0.7082632      0 -1.0432499
-#> Upper 95% CI 36.14039  0.19497680  0.001786121 1.2348704      0 -0.0356849
+#>                   mu0         mu1          mu2    sigma0 sigma1       shape
+#> Lower 95% CI 33.90022 -0.09835441 -0.005860871 0.7084791      0 -1.03166607
+#> Upper 95% CI 36.39560  0.19497729  0.001966291 1.5046188      0 -0.01967048
 ```
 
-## Function `Add_RegProb`
+## Function `Add_RegProb()`
 
 ### Description
 
-Calculates the cumulative probability of extreme air temperature data
-using the Additional nonstationary RFA approach based on the GEV
+Calculates the cumulative probabilities of extreme air temperature data
+using the additive nonstationary RFA approach based on the GEV
 distribution.
 
 ### Usage
 
-`Add_RegProb(quantiles, reg_par, site_mean, max_time)`
+`Add_RegProb(quantiles, regional_pars, site_temp, n.year)`
 
 ### Arguments
 
-**quantiles**: A numeric vector with no missing data with extreme air
-temperatures. **reg_par**: A 6-column and 1-row data.frame as that
-generated by reg_par(), that is: - 1st column is the mu0 parameter - 2nd
-is the mu1 parameter - 3rd is the mu2 parameter - 4th is the sigma0
-parameter - 5th is the sigma1 parameter - 6th is the shape parameter
+**quantiles:** A numeric vector, with no missing data, of extreme air
+temperatures.
 
-**site_mean**: A single number with site’s average value for the air
-temperature data. **max_time**: A single number describing the number of
-the year that the time-varying parameters should be calculated. For
-example, if the users need to calculated the parameters for the first
-year `max_time` is set to 1 and the 30th year max_time is set to 30.
+**regional_pars:** A 1-row, 6-column `data.frame` or matrix as generated
+by `Reg_par()` (`mu0`, `mu1`, `mu2`, `sigma0`, `sigma1`, `shape`).
+
+**site_temp:** A numeric vector or single-column matrix of the site’s
+air temperature data. Its mean is added back to the regional
+distribution.
+
+**n.year:** A single integer giving the year index (t) for which the
+time-varying parameters are calculated. Must be between 1 and
+`length(site_temp)`.
 
 ### Value
 
-Cumulative probabilities of extreme air temperature data calculated from
-the Additional nonstationary RFA approach.
+A numeric matrix of cumulative probabilities (clamped to \[0.0001,
+0.9999\]) associated with the input quantiles.
 
 ### Example
 
 ``` r
- quantiles <- c(37.2, 37.5, 37.8, 37.9, 38.0, 38.1, 38.2, 38.5, 39.0)
- add.data <- Dataset_add(TmaxCPC_SP)
- best.parms <- Best_model(add.data = add.data$add_data)
- regional_pars <- Reg_par(best_model = best.parms$atsite.models)
- Add_RegProb(
-   quantiles = quantiles,
-   regional_pars = regional_pars,
-   site_temp = TmaxCPC_SP$Pixel_1,
-   n.year = 34
- )
-#>            [,1]
-#>  [1,] 0.6210945
-#>  [2,] 0.7193414
-#>  [3,] 0.8015472
-#>  [4,] 0.8250746
-#>  [5,] 0.8466597
-#>  [6,] 0.8663380
-#>  [7,] 0.8841660
-#>  [8,] 0.9273435
-#>  [9,] 0.9710189
+quantiles <- c(37.8, 37.9, 38.0, 38.1, 38.2, 38.5, 39.0)
+add.data <- Dataset_add(TmaxCPC_SP)
+best.parms <- Best_model(add.data = add.data$add_data)
+regional_pars <- Reg_par(best_model = best.parms$atsite.models)
+Add_RegProb(
+  quantiles = quantiles,
+  regional_pars = regional_pars,
+  site_temp = TmaxCPC_SP$Pixel_1,
+  n.year = 34
+)
+#>           [,1]
+#> [1,] 0.8009136
+#> [2,] 0.8244795
+#> [3,] 0.8461023
+#> [4,] 0.8658176
+#> [5,] 0.8836816
+#> [6,] 0.9269612
+#> [7,] 0.9707832
 ```
 
-## Function `Add_RegQuant`
+## Function `Add_RegQuant()`
 
 ### Description
 
-Calculates quantiles estimates from cumulative probabilities of extreme
-air temperature data using the Additional nonstationary RFA approach
-based on the GEV distribution.
+Calculates quantile estimates from cumulative probabilities of extreme
+air temperature data using the additive nonstationary RFA approach based
+on the GEV distribution.
 
 ### Usage
 
-`Add_RegQuant(prob, reg_par, site_mean, max_time)`
+`Add_RegQuant(prob, regional_pars, site_temp, n.year)`
 
 ### Arguments
 
-**prob**: A numeric vector with no missing data with the cumulative
-probabilities (between 0 and 1). **reg_par**: A 6-column and 1-row
-data.frame as that generated by `reg_par()`, that is: - 1st column is
-the mu0 parameter - 2nd is the mu1 parameter - 3rd is the mu2
-parameter - 4th is the sigma0 parameter - 5th is the sigma1 parameter -
-6th is the shape parameter
+**prob:** A numeric vector of probabilities strictly between 0 and 1,
+with no missing data.
 
-**site_mean**: A single number with site’s average value for the air
-temperature data **max_time**: A single number describing the number of
-the year that the time-varying parameters should be calculated. For
-example, if the users need to calculated the parameters for the first
-year `max_time` is set to 1 and the 30th year `max_time` is set to 30.
+**regional_pars:** A 1-row, 6-column `data.frame` or matrix as generated
+by `Reg_par()` (`mu0`, `mu1`, `mu2`, `sigma0`, `sigma1`, `shape`).
+
+**site_temp:** A numeric vector or single-column matrix of the site’s
+air temperature data. Its mean is added back to the regional quantiles.
+
+**n.year:** A single integer giving the year index (t) for which the
+quantiles are calculated. Must be between 1 and `length(site_temp)`.
 
 ### Value
 
-Quantile estimates of extreme air temperature data calculated from the
-Additional nonstationary RFA approach.
+A named numeric vector of quantile estimates (names such as `"Q90"`,
+`"Q95"`).
 
 ### Example
 
 ``` r
- prob <- c(0.8, 0.85, 0.90, 0.92, 0.93, 0.94, 0.95, 0.97, 0.99)
- add.data <- Dataset_add(TmaxCPC_SP)
- best.parms <- Best_model(add.data = add.data$add_data)
- regional_pars <- Reg_par(best_model = best.parms$atsite.models)
- Add_RegQuant(
-   prob = prob,
-   regional_pars = regional_pars,
-   site_temp = TmaxCPC_SP$Pixel_1,
-   n.year = 34
- )
-#>      Q80      Q85      Q90      Q92      Q93      Q94      Q95      Q97 
-#> 37.79370 38.01632 38.29857 38.44101 38.52244 38.61317 38.71624 38.98303 
-#>      Q99 
-#> 39.46555
+prob <- c(0.90, 0.92, 0.93, 0.94, 0.95, 0.97, 0.99)
+add.data <- Dataset_add(TmaxCPC_SP)
+best.parms <- Best_model(add.data = add.data$add_data)
+regional_pars <- Reg_par(best_model = best.parms$atsite.models)
+Add_RegQuant(
+  prob = prob,
+  regional_pars = regional_pars,
+  site_temp = TmaxCPC_SP$Pixel_1,
+  n.year = 34
+)
+#>      Q90      Q92      Q93      Q94      Q95      Q97      Q99 
+#> 38.30153 38.44412 38.52565 38.61650 38.71972 38.98697 39.47060
 ```
+
+## Details
+
+In this new version, the package offers six nonstationary models to
+describe the whether and how the probabilistic structure of the air
+temperature series, which forms the homogeneous group, are changing
+across time. These models are based on the Generalized Extreme Value
+distribution and are described as follows:
+
+- Model 1: (stationary): The three parameters of the GEV are constant
+  over time.
+- Model 2: (homoscedastic): Only the location is allowed to vary over
+  time linearly.
+- Model 3: Only the scale parameter is allowed to vary over time
+  linearly.
+- Model 4: Both location and scale parameters are allowed to vary over
+  time linearly.
+- Model 5: (homoscedastic): Only the location parameter is allowed to
+  vary as a quadratic function of time.
+- Model 6: The location is allowed to vary as a quadratic function of
+  time and the scale parameter is allowed to vary over time linearly.
 
 ## BugReports:
 
