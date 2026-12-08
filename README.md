@@ -678,8 +678,7 @@ Supply Paper, 1543-A, 11-51. DOI: 10.3133/wsp1543A.
 \[IPCC\] Intergovernmental Panel on Climate Change (2021). Climate
 Change 2021: The Physical Science Basis. Contribution of Working Group I
 to the Sixth Assessment Report of the Intergovernmental Panel on Climate
-Change. Cambridge University Press. Available at:
-<https://www.ipcc.ch/report/ar6/wg1/> Accessed on: Jan. 1, 2025.
+Change. Cambridge University Press.
 
 Martins, L. L., Souza, J. C., Sobierajski, G. R. and Blain, G. C.
 (2022). Is it possible to apply the regional frequency analysis to daily
