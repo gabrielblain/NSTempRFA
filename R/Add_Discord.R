@@ -1,27 +1,31 @@
-#' Discordance measures calculated from the additive approach
+#' Discordance measure calculated from the additive approach
 #'
-#' This function calculates the Hosking and Wallis' discordance measure (discord) and
-#' the robust discordance measure (Neykov et al. 2007) <doi:10.1029/2006WR005322> using
-#' the additive approach proposed in Martins et al. (2022) <doi:10.1590/1678-4499.20220061>.
+#' Calculates the Hosking and Wallis (1997) discordance measure (`discord`) of
+#' each site using the additive approach proposed in Martins et al. (2022)
+#' <doi:10.1590/1678-4499.20220061>, in which the L-CV is replaced by the L-scale.
 #'
-#' @param dataset A numeric matrix with extreme air temperature data from multiple sites.
-#'   The first column must contain the years, and the remaining columns contain
-#'   temperature data from each site.
+#' @param dataset A numeric matrix or data frame with extreme air temperature
+#'   data from multiple sites. The first column must contain the years, and the
+#'   remaining columns the data of each site (at least five sites).
 #'
-#' @returns A `data.frame` with 8 columns:
+#' @returns A `data.frame` with one row per site and 8 columns:
 #' \describe{
 #'     \item{Local}{Site identifier.}
-#'     \item{SampleSize}{Number of observations for each site.}
+#'     \item{SampleSize}{Number of observations of the site.}
 #'     \item{l_1}{First L-moment (mean).}
 #'     \item{l_2}{Second L-moment (L-scale).}
 #'     \item{t_3}{L-skewness ratio.}
 #'     \item{t_4}{L-kurtosis ratio.}
 #'     \item{t_5}{Fifth-order L-moment ratio.}
-#'     \item{discord}{Original discordance statistic indicating potential outlier status.}
+#'     \item{discord}{Discordance statistic of the site, computed from l_2, t_3 and t_4.}
 #' }
 #'
-#' @details The discordance measures identify sites that are potentially discordant
-#'   within a regional frequency analysis framework for extreme air temperature series.
+#' @details The statistic identifies sites that are potentially discordant
+#'   within the group. It uses the covariance matrix of three variables
+#'   (l_2, t_3 and t_4), so at least four sites are required for it to be
+#'   invertible. With fewer than five sites no site can exceed the critical
+#'   value, and the measure is only informative for groups of about seven or more
+#'   sites (Hosking and Wallis, 1997); a warning is issued for fewer than seven sites.
 #'
 #' @export
 #' @importFrom lmomRFA regsamlmu
@@ -31,9 +35,11 @@
 #' Add_Discord(TmaxCPC_SP)
 
 Add_Discord <- function(dataset) {
-  if (ncol(dataset) < 2) {
+  dataset <- as.data.frame(dataset)
+
+  if (ncol(dataset) < 6) {
     stop(
-      "The dataset must contain a year column and at least one site.",
+      "The dataset must contain a year column and at least five sites.",
       call. = FALSE
     )
   }
@@ -42,37 +48,25 @@ Add_Discord <- function(dataset) {
     stop("Column 'Years' cannot have missing data.", call. = FALSE)
   }
 
-  n_total <- ncol(dataset)
-
-  dataset.year <- dataset[, 2:n_total, drop = FALSE]
-
+  dataset.year <- dataset[, -1, drop = FALSE]
   n_sites <- ncol(dataset.year)
 
-  if (n_sites < 3) {
-    stop("The number of sites should be at least 3.", call. = FALSE)
+  if (n_sites < 7) {
+    warning(
+      "Add-d is only informative for groups with at least seven sites.",
+      call. = FALSE
+    )
   }
 
-  min_sample_size <- min(colSums(!is.na(dataset.year)))
-
-  if (min_sample_size < 10) {
+  if (min(colSums(!is.na(dataset.year))) < 10) {
     stop("All sites must have at least 10 years of records.", call. = FALSE)
   }
 
   d <- as.data.frame(matrix(NA_real_, n_sites, 8))
-
   d[, 1:7] <- regsamlmu(dataset.year, lcv = FALSE)
   d[, 8] <- sqrt(getDistance(Cov(d[, 4:6])))
 
-  colnames(d) <- c(
-    "Local",
-    "SampleSize",
-    "l_1",
-    "l_2",
-    "t_3",
-    "t_4",
-    "t_5",
-    "discord"
-  )
+  colnames(d) <- c("Local", "SampleSize", "l_1", "l_2", "t_3", "t_4", "t_5", "discord")
 
-  return(d)
+  d
 }

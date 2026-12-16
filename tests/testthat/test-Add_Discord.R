@@ -32,7 +32,7 @@ test_that("Add_Discord throws error when less than 3 sites", {
 
   expect_error(
     Add_Discord(dataset),
-    "The number of sites should be at least 3."
+    "The dataset must contain a year column and at least five sites."
   )
 })
 
@@ -65,6 +65,6 @@ test_that("Add_Discord returns an error when dataset has fewer than two columns"
 
   expect_error(
     Add_Discord(dataset),
-    "The dataset must contain a year column and at least one site."
+    "The dataset must contain a year column and at least five sites."
   )
 })

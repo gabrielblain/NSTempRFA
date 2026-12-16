@@ -2,36 +2,40 @@
 % Please edit documentation in R/Add_Discord.R
 \name{Add_Discord}
 \alias{Add_Discord}
-\title{Discordance measures calculated from the additive approach}
+\title{Discordance measure calculated from the additive approach}
 \usage{
 Add_Discord(dataset)
 }
 \arguments{
-\item{dataset}{A numeric matrix with extreme air temperature data from multiple sites.
-The first column must contain the years, and the remaining columns contain
-temperature data from each site.}
+\item{dataset}{A numeric matrix or data frame with extreme air temperature
+data from multiple sites. The first column must contain the years, and the
+remaining columns the data of each site (at least five sites).}
 }
 \value{
-A \code{data.frame} with 8 columns:
+A \code{data.frame} with one row per site and 8 columns:
 \describe{
 \item{Local}{Site identifier.}
-\item{SampleSize}{Number of observations for each site.}
+\item{SampleSize}{Number of observations of the site.}
 \item{l_1}{First L-moment (mean).}
 \item{l_2}{Second L-moment (L-scale).}
 \item{t_3}{L-skewness ratio.}
 \item{t_4}{L-kurtosis ratio.}
 \item{t_5}{Fifth-order L-moment ratio.}
-\item{discord}{Original discordance statistic indicating potential outlier status.}
+\item{discord}{Discordance statistic of the site, computed from l_2, t_3 and t_4.}
 }
 }
 \description{
-This function calculates the Hosking and Wallis' discordance measure (discord) and
-the robust discordance measure (Neykov et al. 2007) \url{doi:10.1029/2006WR005322} using
-the additive approach proposed in Martins et al. (2022) \url{doi:10.1590/1678-4499.20220061}.
+Calculates the Hosking and Wallis (1997) discordance measure (\code{discord}) of
+each site using the additive approach proposed in Martins et al. (2022)
+\url{doi:10.1590/1678-4499.20220061}, in which the L-CV is replaced by the L-scale.
 }
 \details{
-The discordance measures identify sites that are potentially discordant
-within a regional frequency analysis framework for extreme air temperature series.
+The statistic identifies sites that are potentially discordant
+within the group. It uses the covariance matrix of three variables
+(l_2, t_3 and t_4), so at least four sites are required for it to be
+invertible. With fewer than five sites no site can exceed the critical
+value, and the measure is only informative for groups of about seven or more
+sites (Hosking and Wallis, 1997); a warning is issued for fewer than seven sites.
 }
 \examples{
 Add_Discord(TmaxCPC_SP)
