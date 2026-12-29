@@ -64,7 +64,8 @@ Add_Discord <- function(dataset) {
 
   d <- as.data.frame(matrix(NA_real_, n_sites, 8))
   d[, 1:7] <- regsamlmu(dataset.year, lcv = FALSE)
-  d[, 8] <- sqrt(getDistance(Cov(d[, 4:6])))
+  #d[, 8] <- sqrt(getDistance(Cov(d[, 4:6])))
+  d[, 8] <- n_sites * getDistance(Cov(d[, 4:6])) / (3 * (n_sites - 1))
 
   colnames(d) <- c("Local", "SampleSize", "l_1", "l_2", "t_3", "t_4", "t_5", "discord")
 
